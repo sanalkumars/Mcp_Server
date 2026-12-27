@@ -18,8 +18,20 @@ async def main():
 
         # how to call a tool
         result  = await client.call_tool("sum",{ "a":5,"b":10})
-        print("result of toolcall:",result)
+        # print("result of toolcall:",result)
+    await show(mcp, "add")
         
+async def show( server :FastMCP , tool_name:str):
+    async with Client(server) as client1:
+        tool = None
+        for t in await client1.list_tools():
+            if t.name == tool_name:
+                tool = t
+                break
+        if tool is None:
+            print(f"Tool '{tool_name}' was not found.")
+            return
+        print(f"Name:{tool.name} , description: {tool.description}")
 
 
 if __name__ == "__main__":
