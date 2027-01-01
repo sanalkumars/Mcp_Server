@@ -1,7 +1,11 @@
 from fastmcp import Client, FastMCP
 import asyncio
+import os
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
-mcp = FastMCP(name="First MCP Server")
+mcp = FastMCP(name="Send Email")
 
 
 @mcp.tool
@@ -10,29 +14,39 @@ def sum(a: int, b: int) -> int:
     return a + b
 
 
-async def main():
-    async with Client(mcp) as client:
-        # print("Protocol version:", client.protocol_version)
-        # tools = await client.list_tools()
-        # print("Available tools:",tools)
 
-        # how to call a tool
-        result  = await client.call_tool("sum",{ "a":5,"b":10})
-        # print("result of toolcall:",result)
-    await show(mcp, "add")
-        
-async def show( server :FastMCP , tool_name:str):
-    async with Client(server) as client1:
-        tool = None
-        for t in await client1.list_tools():
-            if t.name == tool_name:
-                tool = t
-                break
-        if tool is None:
-            print(f"Tool '{tool_name}' was not found.")
-            return
-        print(f"Name:{tool.name} , description: {tool.description}")
+def sendMail( mail :str , subject : str , body:str) -> str:
+
+    sender_email = os.environ["SENDER_EMAIL"]
+    sender_password = os.environ["EMAIL_APP_PASS"]
+    receiver_email = mail
+
+    message = MIMEMultipart()
+    message["From"] = sender_email
+    message["To"] = receiver_email
+    message["Subject"] = subject
+
+    message.attach(MIMEText(body , "plain"))
+    # Connect to Gmail SMTP server
+    with smtplib.SMTP("smtp.gmail.com", 587) as server:
+        server.starttls()
+
+        server.login(sender_email, sender_password)
+
+        server.send_message(message)
+
+        return 'Email Send Successfully...'
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+@mcp.tool
+def send( mail :str , subject : str , body:str) -> str:
+    """ Can send email to any address , just require email address, subject and body.
+    Args:
+        email - email address ,
+        subject - one line subject of email,
+        body - plain email body
+    """
+    return sendMail(mail , subject,body)
+
+
+
